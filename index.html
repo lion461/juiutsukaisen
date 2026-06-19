@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản Lý Tiết Kiệm</title>
+
+<style>
+body{
+    background:#111;
+    color:white;
+    font-family:Arial;
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+}
+.box{
+    background:#222;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:15px;
+}
+input,button{
+    padding:10px;
+    margin:5px;
+    border:none;
+    border-radius:5px;
+}
+button{
+    cursor:pointer;
+}
+.item{
+    background:#333;
+    padding:10px;
+    border-radius:8px;
+    margin-top:8px;
+}
+.green{color:#00ff88;}
+.red{color:#ff5555;}
+</style>
+</head>
+<body>
+
+<h1>💰 Quản Lý Tiết Kiệm</h1>
+
+<div class="box">
+    <h2>Tiền hiện tại:
+        <span id="money">0</span>đ
+    </h2>
+</div>
+
+<div class="box">
+    <h2>📦 Thêm Món Đồ</h2>
+
+    <input id="itemName" placeholder="Tên món đồ">
+    <input id="itemPrice" type="number" placeholder="Giá">
+    <button onclick="addItem()">Thêm</button>
+</div>
+
+<div class="box">
+    <h2>💵 Thêm Thu / Chi</h2>
+
+    <input id="amount" type="number" placeholder="Số tiền">
+    <input id="reason" placeholder="Lý do">
+
+    <button onclick="addIncome()">Được tiền</button>
+    <button onclick="addExpense()">Tiêu tiền</button>
+</div>
+
+<div class="box">
+    <h2>📦 Danh Sách Món Đồ</h2>
+    <div id="items"></div>
+</div>
+
+<div class="box">
+    <h2>📜 Lịch Sử</h2>
+    <div id="history"></div>
+</div>
+
+<script>
+let money = 0;
+let items = [];
+let history = [];
+
+function save(){
+    localStorage.setItem("saveData",
+        JSON.stringify({
+            money,
+            items,
+            history
+        })
+    );
+}
+
+function load(){
+    let data = localStorage.getItem("saveData");
+
+    if(data){
+        data = JSON.parse(data);
+        money = data.money || 0;
+        items = data.items || [];
+        history = data.history || [];
+    }
+
+    render();
+}
+
+function format(n){
+    return Number(n).toLocaleString("vi-VN");
+}
+
+function render(){
+
+    document.getElementById("money").innerText =
+        format(money);
+
+    let itemHTML = "";
+
+    items.forEach((it,index)=>{
+
+        let percent = 0;
+
+        if(it.price>0){
+            percent = Math.min(
+                100,
+                Math.floor(money*100/it.price)
+            );
+        }
+
+        itemHTML += `
+        <div class="item">
+            <b>${it.name}</b><br>
+            Giá: ${format(it.price)}đ<br>
+            Tiến độ: ${percent}%<br>
+            <button onclick="deleteItem(${index})">
+            Xóa
+            </button>
+        </div>
+        `;
+    });
+
+    document.getElementById("items").innerHTML =
+        itemHTML || "Chưa có món đồ.";
+
+    let historyHTML = "";
+
+    history.forEach((h,index)=>{
+
+        let color =
+            h.type==="duoc"
+            ? "green"
+            : "red";
+
+        let sign =
+            h.type==="duoc"
+            ? "+"
+            : "-";
+
+        historyHTML += `
+        <div class="item">
+            <span class="${color}">
+            ${sign}${format(h.amount)}đ
+            </span>
+            | ${h.reason}
+            <button onclick="deleteHistory(${index})">
+            Xóa
+            </button>
+        </div>
+        `;
+    });
+
+    document.getElementById("history").innerHTML =
+        historyHTML || "Chưa có lịch sử.";
+}
+
+function addItem(){
+
+    let name =
+        document.getElementById("itemName").value.trim();
+
+    let price =
+        parseInt(
+            document.getElementById("itemPrice").value
+        );
+
+    if(!name || isNaN(price)){
+        alert("Nhập đầy đủ dữ liệu!");
+        return;
+    }
+
+    items.push({
+        name,
+        price
+    });
+
+    save();
+    render();
+}
+
+function addIncome(){
+
+    let amount =
+        parseInt(
+            document.getElementById("amount").value
+        );
+
+    let reason =
+        document.getElementById("reason").value;
+
+    if(isNaN(amount)){
+        alert("Nhập số tiền!");
+        return;
+    }
+
+    money += amount;
+
+    history.push({
+        type:"duoc",
+        amount,
+        reason
+    });
+
+    save();
+    render();
+}
+
+function addExpense(){
+
+    let amount =
+        parseInt(
+            document.getElementById("amount").value
+        );
+
+    let reason =
+        document.getElementById("reason").value;
+
+    if(isNaN(amount)){
+        alert("Nhập số tiền!");
+        return;
+    }
+
+    money -= amount;
+
+    history.push({
+        type:"tieu",
+        amount,
+        reason
+    });
+
+    save();
+    render();
+}
+
+function deleteItem(index){
+    items.splice(index,1);
+    save();
+    render();
+}
+
+function deleteHistory(index){
+
+    let h = history[index];
+
+    if(h.type==="duoc"){
+        money -= h.amount;
+    }else{
+        money += h.amount;
+    }
+
+    history.splice(index,1);
+
+    save();
+    render();
+}
+
+load();
+</script>
+
+</body>
+</html>
